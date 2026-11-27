@@ -128,6 +128,10 @@
   // この重ね合わせにはdata-testidもroleも無いため、「警告アイコンのsvg・見出し・説明文が並ぶdivと、表示ボタンを持つ要素」という構造で特定している。
   const SENSITIVE_WARNING_SELECTOR =
     "div:has(> div:only-child > div:first-child > svg:first-child + div + div:last-child):has(> div:only-child > button:last-child)";
+  // 警告を開いた後に画像の右上に出る「非表示にする」ボタンも、#0f1419の75%の下地に白い文字を載せており、同じ理由で下地と文字が同じ暗い色になる。
+  // このボタンにはdata-testidが無く、文字は表示言語で変わるため、画像(tweetPhoto)を含むdivと兄弟のbuttonという構造で特定する。
+  // 動画の場合も同じ構造と考えてvideoPlayerも含めている(動画は未確認)。
+  const SENSITIVE_HIDE_BUTTON_SELECTOR = 'div:has(> div :is([data-testid="tweetPhoto"], [data-testid="videoPlayer"])) > button';
   // 複数画像のポストで画像の上に出る左右移動ボタン(ScrollSnap)も、#0f1419の75%の丸に白い矢印を載せており、同じ理由で丸と矢印が同じ暗い色になる。
   const SCROLL_SNAP_BUTTON_SELECTOR = '[data-testid="ScrollSnap-prevButtonWrapper"], [data-testid="ScrollSnap-nextButtonWrapper"]';
   // リンクの大きいカードは、画像の左下に黒77%の下地を重ねて白い文字でページのタイトルを載せており、同じ理由で下地と文字が同じ暗い色になる。
@@ -143,7 +147,7 @@
   // ボタンごとに指定するとdata-testidの無い閉じるボタン等を拾えないため、画像側の領域ごと元の色に戻す。
   // この領域自体にはdata-testidが無いため、画像(swipe-to-dismiss)を含み、右パネルのポスト(tweet)を含まない要素として特定している。
   const PHOTO_VIEWER_MEDIA_SELECTOR = '[role="dialog"] div:has([data-testid="swipe-to-dismiss"]):not(:has([data-testid="tweet"]))';
-  const ON_MEDIA_SELECTOR = `:is([data-testid="videoPlayer"], ${SCROLL_SNAP_BUTTON_SELECTOR}, ${LINK_CARD_MEDIA_SELECTOR}, [data-testid="attachments"] button:not(:has([data-testid="User-Name"])), ${SENSITIVE_WARNING_SELECTOR}, ${PROFILE_IMAGE_BUTTONS_SELECTOR}, ${PHOTO_VIEWER_MEDIA_SELECTOR})`;
+  const ON_MEDIA_SELECTOR = `:is([data-testid="videoPlayer"], ${SCROLL_SNAP_BUTTON_SELECTOR}, ${LINK_CARD_MEDIA_SELECTOR}, [data-testid="attachments"] button:not(:has([data-testid="User-Name"])), ${SENSITIVE_WARNING_SELECTOR}, ${SENSITIVE_HIDE_BUTTON_SELECTOR}, ${PROFILE_IMAGE_BUTTONS_SELECTOR}, ${PHOTO_VIEWER_MEDIA_SELECTOR})`;
 
   // ボタンにホバーした時のツールチップは、表示モードによらず濃い灰色(#464646の90%)の下地に白い文字を載せている。
   // ダーク系モードでは#ffffffを背景色に割り当てる(OVERRIDES参照)ため、下地がbg-2、文字がbgの暗い色同士になって読めなくなる。

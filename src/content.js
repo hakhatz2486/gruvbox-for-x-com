@@ -147,7 +147,10 @@
   // ボタンごとに指定するとdata-testidの無い閉じるボタン等を拾えないため、画像側の領域ごと元の色に戻す。
   // この領域自体にはdata-testidが無いため、画像(swipe-to-dismiss)を含み、右パネルのポスト(tweet)を含まない要素として特定している。
   const PHOTO_VIEWER_MEDIA_SELECTOR = '[role="dialog"] div:has([data-testid="swipe-to-dismiss"]):not(:has([data-testid="tweet"]))';
-  const ON_MEDIA_SELECTOR = `:is([data-testid="videoPlayer"], ${SCROLL_SNAP_BUTTON_SELECTOR}, ${LINK_CARD_MEDIA_SELECTOR}, [data-testid="attachments"] button:not(:has([data-testid="User-Name"])), ${SENSITIVE_WARNING_SELECTOR}, ${SENSITIVE_HIDE_BUTTON_SELECTOR}, ${PROFILE_IMAGE_BUTTONS_SELECTOR}, ${PHOTO_VIEWER_MEDIA_SELECTOR})`;
+  // ポストの画像にホバーすると右下に出るGrokの「画像を編集」リンク(アイコンにホバーすると文字が伸びる)も、黒75%の丸に白いアイコンと文字を載せており、同じ理由で下地と文字が同じ暗い色になる。
+  // data-testidが無く、aria-labelは表示言語で変わるため、リンク先(/i/grok-redirectでログイン後の行き先がGrok Imagine)で特定している。
+  const GROK_IMAGE_EDIT_SELECTOR = 'a[href^="/i/grok-redirect"][href*="imagine"]';
+  const ON_MEDIA_SELECTOR = `:is([data-testid="videoPlayer"], ${SCROLL_SNAP_BUTTON_SELECTOR}, ${LINK_CARD_MEDIA_SELECTOR}, [data-testid="attachments"] button:not(:has([data-testid="User-Name"])), ${SENSITIVE_WARNING_SELECTOR}, ${SENSITIVE_HIDE_BUTTON_SELECTOR}, ${PROFILE_IMAGE_BUTTONS_SELECTOR}, ${PHOTO_VIEWER_MEDIA_SELECTOR}, ${GROK_IMAGE_EDIT_SELECTOR})`;
 
   // ボタンにホバーした時のツールチップは、表示モードによらず濃い灰色(#464646の90%)の下地に白い文字を載せている。
   // ダーク系モードでは#ffffffを背景色に割り当てる(OVERRIDES参照)ため、下地がbg-2、文字がbgの暗い色同士になって読めなくなる。

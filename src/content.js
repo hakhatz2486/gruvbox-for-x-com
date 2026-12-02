@@ -153,8 +153,14 @@
   // チャットで送られた動画を開いた時のプレイヤーも、黒80%へのグラデーション(to-black/80)の上に白(text-white)の再生位置バー・時間・アイコンを載せており、同じ理由で下地と文字が同じ暗い色になる。
   // ただしチャットはShadow DOMの中にあってonMediaRuleが届かず、しかも色は--x-white・--x-blackのトークン経由で、トークンは:rootで色が確定してから継承されるため、--xgb-c-*を戻しても効かない。
   // そのためchatSheetで、プレイヤーの要素自身にトークンをXの元の色で定義し直す。
-  // 操作部分(dm-video-controls)だけでなく動画の余白の黒(bg-black)も戻すため、その親の親であるプレイヤー全体を対象にしている。
+  // 操作部分(dm-video-controls)だけでなく動画の余白の黒(bg-black)や、ホバーしていない時に左下に出る再生時間(bg-black-80とtext-on-color)も戻すため、その親の親であるプレイヤー全体を対象にしている。
+  // 透明度付きのトークンは、再生時間の下地の黒80%と、操作部分のボタンのホバー時(白10%)・押下時(白15%)の背景だけが使われている。
   const CHAT_VIDEO_PLAYER_SELECTOR = 'div:has(> div > [data-testid="dm-video-controls"])';
+  const CHAT_VIDEO_ALPHA_TOKENS = { "--x-white-10": ["ffffff", 10], "--x-white-15": ["ffffff", 15], "--x-black-80": ["000000", 80] };
+  const chatVideoDecls = [
+    "--x-white: #ffffff; --x-black: #000000; --x-fg-on-color: #ffffff;",
+    ...Object.entries(CHAT_VIDEO_ALPHA_TOKENS).map(([name, [hex, alpha]]) => `${name}: color-mix(in srgb, #${hex} ${alpha}%, transparent);`),
+  ].join(" ");
   const ON_MEDIA_SELECTOR = `:is([data-testid="videoPlayer"], ${SCROLL_SNAP_BUTTON_SELECTOR}, ${LINK_CARD_MEDIA_SELECTOR}, [data-testid="attachments"] button:not(:has([data-testid="User-Name"])), ${SENSITIVE_WARNING_SELECTOR}, ${SENSITIVE_HIDE_BUTTON_SELECTOR}, ${PROFILE_IMAGE_BUTTONS_SELECTOR}, ${PHOTO_VIEWER_MEDIA_SELECTOR}, ${GROK_IMAGE_EDIT_SELECTOR})`;
 
   // ボタンにホバーした時のツールチップは、表示モードによらず濃い灰色(#464646の90%)の下地に白い文字を載せている。
@@ -635,7 +641,7 @@
   chatSheet.replaceSync(
     "@media (prefers-color-scheme: dark) { .bg-btn-primary .bg-fg-alpha-100 { background-color: var(--xgb-r-bg-1); } }\n" +
       `${CHAT_DARK_SELECTOR} ${TOAST_SELECTOR} { --x-fg-on-color: var(--xgb-r-fg); ${toastWhiteDecls} }\n` +
-      `${CHAT_VIDEO_PLAYER_SELECTOR} { --x-white: #ffffff; --x-black: #000000; }`,
+      `${CHAT_VIDEO_PLAYER_SELECTOR} { ${chatVideoDecls} }`,
   );
 
   // Xが後からadoptedStyleSheetsを代入し直すと自前のシートが外れるため、再走査のたびに付け直す。

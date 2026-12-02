@@ -150,6 +150,11 @@
   // ポストの画像にホバーすると右下に出るGrokの「画像を編集」リンク(アイコンにホバーすると文字が伸びる)も、黒75%の丸に白いアイコンと文字を載せており、同じ理由で下地と文字が同じ暗い色になる。
   // data-testidが無く、aria-labelは表示言語で変わるため、リンク先(/i/grok-redirectでログイン後の行き先がGrok Imagine)で特定している。
   const GROK_IMAGE_EDIT_SELECTOR = 'a[href^="/i/grok-redirect"][href*="imagine"]';
+  // チャットで送られた動画を開いた時のプレイヤーも、黒80%へのグラデーション(to-black/80)の上に白(text-white)の再生位置バー・時間・アイコンを載せており、同じ理由で下地と文字が同じ暗い色になる。
+  // ただしチャットはShadow DOMの中にあってonMediaRuleが届かず、しかも色は--x-white・--x-blackのトークン経由で、トークンは:rootで色が確定してから継承されるため、--xgb-c-*を戻しても効かない。
+  // そのためchatSheetで、プレイヤーの要素自身にトークンをXの元の色で定義し直す。
+  // 操作部分(dm-video-controls)だけでなく動画の余白の黒(bg-black)も戻すため、その親の親であるプレイヤー全体を対象にしている。
+  const CHAT_VIDEO_PLAYER_SELECTOR = 'div:has(> div > [data-testid="dm-video-controls"])';
   const ON_MEDIA_SELECTOR = `:is([data-testid="videoPlayer"], ${SCROLL_SNAP_BUTTON_SELECTOR}, ${LINK_CARD_MEDIA_SELECTOR}, [data-testid="attachments"] button:not(:has([data-testid="User-Name"])), ${SENSITIVE_WARNING_SELECTOR}, ${SENSITIVE_HIDE_BUTTON_SELECTOR}, ${PROFILE_IMAGE_BUTTONS_SELECTOR}, ${PHOTO_VIEWER_MEDIA_SELECTOR}, ${GROK_IMAGE_EDIT_SELECTOR})`;
 
   // ボタンにホバーした時のツールチップは、表示モードによらず濃い灰色(#464646の90%)の下地に白い文字を載せている。
@@ -629,7 +634,8 @@
   const chatSheet = new CSSStyleSheet();
   chatSheet.replaceSync(
     "@media (prefers-color-scheme: dark) { .bg-btn-primary .bg-fg-alpha-100 { background-color: var(--xgb-r-bg-1); } }\n" +
-      `${CHAT_DARK_SELECTOR} ${TOAST_SELECTOR} { --x-fg-on-color: var(--xgb-r-fg); ${toastWhiteDecls} }`,
+      `${CHAT_DARK_SELECTOR} ${TOAST_SELECTOR} { --x-fg-on-color: var(--xgb-r-fg); ${toastWhiteDecls} }\n` +
+      `${CHAT_VIDEO_PLAYER_SELECTOR} { --x-white: #ffffff; --x-black: #000000; }`,
   );
 
   // Xが後からadoptedStyleSheetsを代入し直すと自前のシートが外れるため、再走査のたびに付け直す。

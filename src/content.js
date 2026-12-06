@@ -192,7 +192,13 @@
   // --x-whiteと--x-white-NNは:rootで色が確定してから継承されるため、--xgb-c-ffffffの差し替えだけでは効かず、トークン自体もページの根元で定義し直す(rewriteChatTokens)。
   // ページの根元にはdata-testidが無く、他の画面でdata-themeを持つのはhtml要素とReact Native Webの要素だけなので、data-themeとTailwindのtext-primaryを併せ持つ要素として特定している。
   const COMMERCE_PAGE_SELECTOR = '[data-theme="dark"].text-primary';
-  const WHITE_AS_FG_SELECTOR = `:is(${TOOLTIP_SELECTOR}, ${GROK_BOT_OFFER_SELECTOR}, ${JETFUEL_MEDIA_OVERLAY_SELECTOR}, ${COMMERCE_PAGE_SELECTOR})`;
+
+  // ポストに付くスペースのカード(wrapperView)は、表示モードによらずカードの下地に白い文字(「スペース」「詳細情報はありません」)を載せている。
+  // 詳細が取れないスペースの下地は灰紫(#3c3940)で、灰色としてbg-2に置き換わるため、ダーク系モードでは文字の白(bg)と暗い色同士になって読めなくなる。
+  // 開催中などのスペースのカードは有彩色の下地と考えられ、その場合は白を背景色のままにした方がコントラストを保てるので、下地が#3c3940のカードに限って白を本文色に割り当て直す(有彩色のカードは未確認)。
+  // 下地の色はインラインstyleにしか無いため、書き換え後のstyle属性に含まれる変数名で判定している。
+  const SPACE_CARD_GRAY_SELECTOR = '[data-testid="wrapperView"][style*="--xgb-c-3c3940"]';
+  const WHITE_AS_FG_SELECTOR = `:is(${TOOLTIP_SELECTOR}, ${GROK_BOT_OFFER_SELECTOR}, ${JETFUEL_MEDIA_OVERLAY_SELECTOR}, ${COMMERCE_PAGE_SELECTOR}, ${SPACE_CARD_GRAY_SELECTOR})`;
   // 逆にデフォルトモードでは、黒いグラデーションが本文色、白い文字が背景色になり、カードの帯だけ明暗が反転した見た目になる。
   // その帯の上にある分類名(「Gaming」等)の灰色#71717aは、明度だけで判定すると補助文字色になり、帯と同じ側の色同士でコントラストが2:1前後しかなくなる。
   // 反転した帯の上の補助文字には、背景と反対側にあるbg-3(ライトでは#bdae93、ダークでは#665c54)を割り当てる。

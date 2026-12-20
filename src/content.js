@@ -110,13 +110,18 @@
 
   // いいね・リポスト・ブックマークは押したかどうかがXのピンク・緑・青で一目で分かることを優先し、ボタン内の有彩色だけ元の色に戻す。
   // 押す前後でdata-testidが切り替わる(like→unlike、retweet→unretweet、bookmark→removeBookmark)ため両方を指定する。
+  // x-webの新UI(XWEB_TOKEN_SCOPE_SELECTORの説明を参照)にはdata-testidが無い。
+  // 新UIで押した状態を持つ(aria-pressedがある)のはいいね・リポスト・ブックマークだけなので、x-engagement-buttonのうちaria-pressedを持つものとして特定する。
+  // 鍵アカウントのポストで押せないリポストのボタンはaria-pressedを持たないが、灰色のままなので対象外でよい。
   const KEEP_ORIGINAL_SELECTOR =
-    ':is([data-testid="like"], [data-testid="unlike"], [data-testid="retweet"], [data-testid="unretweet"], [data-testid="bookmark"], [data-testid="removeBookmark"])';
+    ':is([data-testid="like"], [data-testid="unlike"], [data-testid="retweet"], [data-testid="unretweet"], [data-testid="bookmark"], [data-testid="removeBookmark"], .x-engagement-button[aria-pressed])';
 
   // 通知ページの各通知の左にあるマークも、いいねやリポストの通知を色で見分けられるよう元の色に戻す。
   // ただしXの青で描かれるマーク(フォローの人型、通知のベル)はユーザーの希望でテーマの青のままにするため、青だけは戻す対象から外す。
   // このマークにはdata-testidが無いため、通知1件ごとに1つだけ存在する「article直下の2階層下のsvg」という位置で特定している。
-  const NOTIFICATION_MARK_SELECTOR = 'article[data-testid="notification"] > div > div > svg';
+  // 新UIでは通知のarticleにもdata-testidが無いため、同じ位置にあるアイコンのsvg(data-icon付き)で特定する。
+  // 戻すのは有彩色だけなので、タイムラインのポストで同じ位置に灰色のsvgがあっても見た目は変わらない。
+  const NOTIFICATION_MARK_SELECTOR = ':is(article[data-testid="notification"] > div > div > svg, article > div > div > svg[data-icon])';
   const NOTIFICATION_MARK_THEMED = new Set(["1d9bf0"]);
 
   // 動画プレイヤーの操作部分と、投稿画面で添付した画像の上の「編集」「削除」ボタンは、テーマの背景ではなく画像・動画の上に黒い半透明の下地を敷いて白い文字やアイコンを載せている。
@@ -161,7 +166,19 @@
     "--x-white: #ffffff; --x-black: #000000; --x-fg-on-color: #ffffff;",
     ...Object.entries(CHAT_VIDEO_ALPHA_TOKENS).map(([name, [hex, alpha]]) => `${name}: color-mix(in srgb, #${hex} ${alpha}%, transparent);`),
   ].join(" ");
-  const ON_MEDIA_SELECTOR = `:is([data-testid="videoPlayer"], ${SCROLL_SNAP_BUTTON_SELECTOR}, ${LINK_CARD_MEDIA_SELECTOR}, [data-testid="attachments"] button:not(:has([data-testid="User-Name"])), ${SENSITIVE_WARNING_SELECTOR}, ${SENSITIVE_HIDE_BUTTON_SELECTOR}, ${PROFILE_IMAGE_BUTTONS_SELECTOR}, ${PHOTO_VIEWER_MEDIA_SELECTOR}, ${GROK_IMAGE_EDIT_SELECTOR})`;
+  // 新UIでは上の各セレクタが頼るdata-testidが無いため、同じ問題の箇所を別に指定する。
+  // 動画プレイヤーは、videoを直接持つ要素(bg-black)の中に、黒80%へのグラデーションと白い操作部分、黒80%の下地の再生時間を重ねている。
+  const XWEB_VIDEO_PLAYER_SELECTOR = "div:has(> video)";
+  // リンクのカードの画像の左下に重ねる「詳しくはこちら」等の帯は、Tailwindのbg-black/75(黒75%)の下地にtext-whiteの文字を載せている。
+  // bg-black/75は画像・動画の上に重ねる下地のための色なので、クラス名で特定する。
+  const XWEB_BLACK_75_SELECTOR = ".bg-black\\/75";
+  // 画像の拡大表示の画像側の領域は、閉じる・左右移動・右パネル切り替えのボタン(黒75%の丸に白いアイコン)を載せている。
+  // 領域にはdata-testidもroleも無いため、カルーセル(aria-roledescription付きの要素)を含み、右パネルのポスト(article)を含まない要素として特定する。
+  const XWEB_PHOTO_VIEWER_MEDIA_SELECTOR = '[role="dialog"] div:has([aria-roledescription]):not(:has(article))';
+  // プロフィール編集画面のバナーとアイコンの上のボタンの層は、先頭にファイル選択のinputを置いている。
+  // 投稿欄のファイル選択のinputはmultiple付きで、ボタンの後ろに置かれるため一致しない。
+  const XWEB_PROFILE_IMAGE_BUTTONS_SELECTOR = 'div:has(> input[type="file"]:not([multiple]):first-child)';
+  const ON_MEDIA_SELECTOR = `:is([data-testid="videoPlayer"], ${SCROLL_SNAP_BUTTON_SELECTOR}, ${LINK_CARD_MEDIA_SELECTOR}, [data-testid="attachments"] button:not(:has([data-testid="User-Name"])), ${SENSITIVE_WARNING_SELECTOR}, ${SENSITIVE_HIDE_BUTTON_SELECTOR}, ${PROFILE_IMAGE_BUTTONS_SELECTOR}, ${PHOTO_VIEWER_MEDIA_SELECTOR}, ${GROK_IMAGE_EDIT_SELECTOR}, ${XWEB_VIDEO_PLAYER_SELECTOR}, ${XWEB_BLACK_75_SELECTOR}, ${XWEB_PHOTO_VIEWER_MEDIA_SELECTOR}, ${XWEB_PROFILE_IMAGE_BUTTONS_SELECTOR})`;
 
   // ボタンにホバーした時のツールチップは、表示モードによらず濃い灰色(#464646の90%)の下地に白い文字を載せている。
   // ダーク系モードでは#ffffffを背景色に割り当てる(OVERRIDES参照)ため、下地がbg-2、文字がbgの暗い色同士になって読めなくなる。
@@ -208,6 +225,12 @@
   // 角の曲線では画像と帯が別々に半透明で縁取られるため、帯の下の画像が透けて、白い画像なら角が白く、黒い画像なら枠線が暗く欠けて見える。
   // 画像の層だけ下の角を枠より大きく丸め、下端も1px削ることで、曲線の縁に画像が来ないようにしている。
   const JETFUEL_MEDIA_LAYER_SELECTOR = ".jetfuel-style-root .grid-rows-1 > .row-start-1:has(+ .row-start-1)";
+
+  // 2026年12月にABテストで配信された新UIは、ログアウト時と同じx-webで描かれ、色をTailwindのトークン(--x-white、--x-magenta-500、--x-fg-primary等)で指定し、トークンを:rootで定義している。
+  // カスタムプロパティの中のvar()は定義した要素で解決されてから継承されるため、keepOriginalRule等で対象の要素に--xgb-c-*を定義し直しても、:rootで解決済みのトークンには効かない。
+  // そのため、対象の要素自身にもトークンの定義を写し(copyTokensToScopes)、その要素の--xgb-c-*で解決させ直す。
+  // data-themeを持つ要素ではXのトークンの定義が直接当たり、祖先の--xgb-c-*で解決されるので、写した定義を当てない。
+  const XWEB_TOKEN_SCOPE_SELECTOR = `:is(${KEEP_ORIGINAL_SELECTOR}, ${NOTIFICATION_MARK_SELECTOR}, ${ON_MEDIA_SELECTOR}, ${WHITE_AS_FG_SELECTOR}):not([data-theme])`;
 
   const STORAGE_KEY = "xgb-source";
 
@@ -280,6 +303,18 @@
   const commerceWhiteRule = ownSheet.cssRules[ownSheet.insertRule(`html:is(${whiteAsBgSources.join(", ")}) ${COMMERCE_PAGE_SELECTOR} {}`, ownSheet.cssRules.length)];
   ownSheet.insertRule(`html[data-xgb-source="light"] ${JETFUEL_MEDIA_OVERLAY_SELECTOR} { --xgb-c-${JETFUEL_OVERLAY_MUTED_HEX}: var(--xgb-r-bg-3); }`, ownSheet.cssRules.length);
   ownSheet.insertRule(`${JETFUEL_MEDIA_LAYER_SELECTOR} { clip-path: inset(0 0 1px 0 round 0 0 26px 26px); }`, ownSheet.cssRules.length);
+  // 新UIではトーストがチャットのShadow DOMではなく本体のdocumentに描かれるため、chatSheetと同じルールをここにも置く。
+  ownSheet.insertRule(`[data-theme="dark"] ${TOAST_SELECTOR} { --x-fg-on-color: var(--xgb-r-fg); ${toastWhiteDecls} }`, ownSheet.cssRules.length);
+  // Xのトークンの定義は、テーマによらないもの(:root, :hostだけ)、ライト用、ダーク用の3種類あり、写す先もこの3つに分ける。
+  // ライト用とダーク用は、要素がどちらのテーマの中にあるかで片方だけが当たるようにして、詳細度や順序に頼らずに済ませている。
+  const tokenScopeRules = {};
+  for (const [kind, selector] of [
+    ["any", XWEB_TOKEN_SCOPE_SELECTOR],
+    ["light", `${XWEB_TOKEN_SCOPE_SELECTOR}:not([data-theme="dark"] *)`],
+    ["dark", `[data-theme="dark"] ${XWEB_TOKEN_SCOPE_SELECTOR}`],
+  ]) {
+    tokenScopeRules[kind] = ownSheet.cssRules[ownSheet.insertRule(`${selector} {}`, ownSheet.cssRules.length)];
+  }
   const defined = new Set();
 
   function analyze([r, g, b]) {
@@ -511,11 +546,35 @@
     for (const [property, value, priority = ""] of updates) style.setProperty(property, value, priority);
   }
 
+  // 写すのは、セレクタがテーマの根元(:root、:host、data-theme、.light-theme/.dark-theme)だけのルールに限る。
+  // :root:has(...)のような条件付きのルールまで写すと、条件を満たさない時にも対象の要素で値が変わってしまう。
+  const TOKEN_ROOT_PART_RE = /^(?::root|:host)?(?:\[data-theme="(?:light|dark)"\])?$|^:host\(\[data-theme="(?:light|dark)"\]\)$|^\.(?:light|dark)-theme$/;
+  const TOKEN_REF_RE = /var\(--(?:x|xgb)-/;
+  const copiedTokenRules = new WeakSet();
+
+  function copyTokensToScopes(rule) {
+    const { selectorText, parentStyleSheet: sheet } = rule;
+    if (!selectorText || !sheet || copiedTokenRules.has(rule)) return;
+    if (!selectorText.split(",").every((part) => TOKEN_ROOT_PART_RE.test(part.trim()))) return;
+    // チャットのShadow DOMのシートにも同じ名前のトークンがあるため、写すとdocument側の値を上書きしてしまう。documentのシートだけを対象にする。
+    const inDocument = sheet.ownerNode ? sheet.ownerNode.getRootNode() === document : document.adoptedStyleSheets.includes(sheet);
+    if (!inDocument) return;
+    copiedTokenRules.add(rule);
+    const kind = selectorText.includes('[data-theme="dark"]') ? "dark" : selectorText.includes('[data-theme="light"]') ? "light" : "any";
+    const target = tokenScopeRules[kind].style;
+    for (const property of rule.style) {
+      if (!property.startsWith("--x-") && !property.startsWith("--xgb-fg-white")) continue;
+      const value = rule.style.getPropertyValue(property);
+      if (TOKEN_REF_RE.test(value)) target.setProperty(property, value);
+    }
+  }
+
   function rewriteRules(rules) {
     for (const rule of rules) {
       if (rule.style) {
         rewriteDeclaration(rule.style);
         rewriteChatTokens(rule);
+        copyTokensToScopes(rule);
       }
       if (rule.cssRules) rewriteRules(rule.cssRules);
     }

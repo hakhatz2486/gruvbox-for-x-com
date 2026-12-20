@@ -27,6 +27,8 @@ x.comの配色をGruvbox Light/Dark Mediumに置き換えるChrome拡張。ユ�
 - プレミアムビジネスの紹介ページ(`COMMERCE_PAGE_SELECTOR`)は、ダーク系モードに限り、ページ全体で白を本文色に割り当て直している。黒い下地に白い文字と白いボタンを載せる作りで、白が背景色になると見出しやボタンが消えるため。Tailwindのトークン`--x-white(-NN)`は`:root`で色が確定するので、`rewriteChatTokens`が見つけた定義をページの根元で定義し直している(`commerceWhiteRule`)。
 - ニュースのポストのカード(Jetfuel)の画像に重なる層(`JETFUEL_MEDIA_OVERLAY_SELECTOR`)も、ツールチップと同じく白を本文色に割り当て直している。グラデーションはページの背景に溶け込ませる作りなので、`ON_MEDIA_SELECTOR`のように元の色には戻さない。デフォルトモードでは逆に帯が本文色になって明暗が反転するため、帯の上の分類名の灰色(`JETFUEL_OVERLAY_MUTED_HEX`)を`bg-3`に割り当て直している。カードの下の角に画像が透ける問題は、画像の層(`JETFUEL_MEDIA_LAYER_SELECTOR`)を`clip-path`で枠より大きく丸めて避けている。クリエイタースタジオなどJetfuelの画面全般では、`[data-theme="dark"] .jetfuel-style-root`で始まるルールに限り白を本文色に差し替えている(`rewriteChatTokens`)。
 - ログアウト時のx.comはx-webという別のアプリで、配色のCSSを`abs.twimg.com`から`crossorigin`なしで読み込むため`cssRules`を読めない。`CORS_SHEET_SELECTOR`に一致するlink要素は`crossorigin="anonymous"`付きの複製に差し替えて書き換える(`reloadSheetWithCors`)。表示モードは`html[data-theme]`(light/dark)で判定する。x-webのReact 19はhtml要素の属性をすべて消すので、消された`data-xgb-source`をMutationObserverで付け直している。ログアウト状態はユーザーにしか再現できないため、検証はユーザーに依頼する。
+- 2026年12月にABテストで配信された新UIも、ログアウト時と同じx-webで描かれる。data-testidがほぼ無く、色はTailwindのトークン(`--x-*`)を`:root`で定義している。トークンは`:root`で解決されてから継承されるため、`keepOriginalRule`・`notificationMarkRule`・`onMediaRule`・`WHITE_AS_FG_SELECTOR`の対象の要素には、`copyTokensToScopes`がトークンの定義を写して解決させ直している。新UIの箇所を元の色に戻す時は、既存のセレクタに新UI用のセレクタ(`XWEB_*`等)を足せば、トークンの写しも自動で当たる。トーストは新UIでは本体のdocumentに描かれるため、`chatSheet`と同じルールを`#xgb-theme`にも置いている。
+- 新UIでまだ確かめていない箇所: センシティブな内容の警告と「非表示にする」ボタン、投稿画面の添付画像の上のボタン、画像の右下のGrokの「画像を編集」リンク、Grok Botの宣伝カード、スペースのカード、ニュースのポストのカード(Jetfuel)。旧UIのセレクタはdata-testidに頼っており、新UIには当たらない。
 - `var()`を含む値をショートハンドで書いたルールは、個別プロパティの値が空文字で返るため、`COLOR_SHORTHANDS`のショートハンドを読んで書き換えている。
 - チャットで共有する画面の送信ボタンでアイコンを囲む輪は、Gruvboxダークに限りユーザーの希望で`bg-1`(#3c3836)にしている。チャットはShadow DOMの中にあり`#xgb-theme`が届かないため、`chatSheet`を各ShadowRootの`adoptedStyleSheets`に追加している。
 - 右サイドバーのパネルを一段濃い色で塗る変更は、試した上でユーザーが差し戻した。再提案しない。
@@ -37,6 +39,6 @@ x.comの配色をGruvbox Light/Dark Mediumに置き換えるChrome拡張。ユ�
 - ファイルを変更した後は、`chrome://extensions`で拡張を再読み込みしてもらう。x.comの再読み込みだけでは古いコードが動き続ける。
 - 拡張を読み込まずに試す時は、x.comのタブで`src/content.js`の中身を実行する。読み込み後に実行するので`insertRule`の差し替えは既存のルールに効かないが、起動時に既存のシートとインラインstyleを書き換えるため表示は確認できる。
 - 色の修正は、Gruvboxのライト配色とダーク配色の両方で確かめる。ブラウザはOSの設定に従うので、反対側の配色は`#xgb-theme`を一時的に書き換えて試し、終わったら元に戻す。
-- 検証用にstyle要素を追加しない。追加したstyle要素の色も書き換え対象になり、変数が循環参照になって元の色が表示される。ダーク配色を試す時は、`#xgb-theme`の最初のルールを`@media`内のルールの値で置き換える。ライト配色を試す時は、`@media (prefers-color-scheme: dark)`のルールを消す。`chatSheet`の`@media`はページから触れないため、チャットの中の配色はユーザーに確認してもらう。
+- 検証用にstyle要素を追加しない。追加したstyle要素の色も書き換え対象になり、変数が循環参照になって元の色が表示される。ダーク配色を試す時は、`#xgb-theme`の最初のルールを`@media`内のルールの値で置き換える。置き換えは`cssRules[0].style.cssText`への代入で行う。`insertRule`は差し替え済みなので、それで足すと役割の色まで`--xgb-c-*`に書き換えられる。新UIでXのダーク表示を試す時は、html要素の`data-theme`を`dark`に書き換える(ページ内だけの変更で、アカウントの設定は変わらない)。ライト配色を試す時は、`@media (prefers-color-scheme: dark)`のルールを消す。`chatSheet`の`@media`はページから触れないため、チャットの中の配色はユーザーに確認してもらう。
 - 実測した色はXの表示モードが「デフォルト」の場合だけである。「ダークブルー」「ブラック」を試すにはユーザーのアカウント設定を変える必要があるので、事前にユーザーに確認する。
 - 他人の投稿へのいいね・リポスト・ブックマークなど、外部から見える操作を検証で行わない。

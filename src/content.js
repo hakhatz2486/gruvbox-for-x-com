@@ -155,6 +155,9 @@
   // ポストの画像にホバーすると右下に出るGrokの「画像を編集」リンク(アイコンにホバーすると文字が伸びる)も、黒75%の丸に白いアイコンと文字を載せており、同じ理由で下地と文字が同じ暗い色になる。
   // data-testidが無く、aria-labelは表示言語で変わるため、リンク先(/i/grok-redirectでログイン後の行き先がGrok Imagine)で特定している。
   const GROK_IMAGE_EDIT_SELECTOR = 'a[href^="/i/grok-redirect"][href*="imagine"]';
+  // タイムラインの引用ポストで縮小表示される動画は、videoPlayerではなく、静止画(tweetPhoto)の左下に黒77%の下地と白い文字で再生時間を重ねたpreviewInterstitialで描かれ、同じ理由で下地と文字が同じ暗い色になる。
+  // previewInterstitialの中には静止画と再生時間しか無いため、要素ごと元の色に戻す。
+  const PREVIEW_INTERSTITIAL_SELECTOR = '[data-testid="previewInterstitial"]';
   // チャットで送られた動画を開いた時のプレイヤーも、黒80%へのグラデーション(to-black/80)の上に白(text-white)の再生位置バー・時間・アイコンを載せており、同じ理由で下地と文字が同じ暗い色になる。
   // ただしチャットはShadow DOMの中にあってonMediaRuleが届かず、しかも色は--x-white・--x-blackのトークン経由で、トークンは:rootで色が確定してから継承されるため、--xgb-c-*を戻しても効かない。
   // そのためchatSheetで、プレイヤーの要素自身にトークンをXの元の色で定義し直す。
@@ -178,7 +181,7 @@
   // プロフィール編集画面のバナーとアイコンの上のボタンの層は、先頭にファイル選択のinputを置いている。
   // 投稿欄のファイル選択のinputはmultiple付きで、ボタンの後ろに置かれるため一致しない。
   const XWEB_PROFILE_IMAGE_BUTTONS_SELECTOR = 'div:has(> input[type="file"]:not([multiple]):first-child)';
-  const ON_MEDIA_SELECTOR = `:is([data-testid="videoPlayer"], ${SCROLL_SNAP_BUTTON_SELECTOR}, ${LINK_CARD_MEDIA_SELECTOR}, [data-testid="attachments"] button:not(:has([data-testid="User-Name"])), ${SENSITIVE_WARNING_SELECTOR}, ${SENSITIVE_HIDE_BUTTON_SELECTOR}, ${PROFILE_IMAGE_BUTTONS_SELECTOR}, ${PHOTO_VIEWER_MEDIA_SELECTOR}, ${GROK_IMAGE_EDIT_SELECTOR}, ${XWEB_VIDEO_PLAYER_SELECTOR}, ${XWEB_BLACK_75_SELECTOR}, ${XWEB_PHOTO_VIEWER_MEDIA_SELECTOR}, ${XWEB_PROFILE_IMAGE_BUTTONS_SELECTOR})`;
+  const ON_MEDIA_SELECTOR = `:is([data-testid="videoPlayer"], ${SCROLL_SNAP_BUTTON_SELECTOR}, ${LINK_CARD_MEDIA_SELECTOR}, [data-testid="attachments"] button:not(:has([data-testid="User-Name"])), ${SENSITIVE_WARNING_SELECTOR}, ${SENSITIVE_HIDE_BUTTON_SELECTOR}, ${PROFILE_IMAGE_BUTTONS_SELECTOR}, ${PHOTO_VIEWER_MEDIA_SELECTOR}, ${GROK_IMAGE_EDIT_SELECTOR}, ${PREVIEW_INTERSTITIAL_SELECTOR}, ${XWEB_VIDEO_PLAYER_SELECTOR}, ${XWEB_BLACK_75_SELECTOR}, ${XWEB_PHOTO_VIEWER_MEDIA_SELECTOR}, ${XWEB_PROFILE_IMAGE_BUTTONS_SELECTOR})`;
 
   // ボタンにホバーした時のツールチップは、表示モードによらず濃い灰色(#464646の90%)の下地に白い文字を載せている。
   // ダーク系モードでは#ffffffを背景色に割り当てる(OVERRIDES参照)ため、下地がbg-2、文字がbgの暗い色同士になって読めなくなる。
